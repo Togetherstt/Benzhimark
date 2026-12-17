@@ -59,8 +59,8 @@ td:first-child,th:first-child{text-align:left}
 </style>
 <main>
 <header><strong>Benzhimark</strong><small class="mono">HUMAN EVAL / 1.1</small></header>
-<h1>你是一个本质的人吗？</h1>
-<p>五条消息，测出你的合作潜力。回复内容不参与评分，融资无需实际到账。</p>
+<h1>人类本质程度评测</h1>
+<p>本基准通过五轮独立任务测量首次回复延迟（TTFR）与无需追问的回复比例（Solid@1）。</p>
 <nav><button id="live" aria-pressed="true">实时评测</button><button id="manual" aria-pressed="false">延迟试算</button></nav>
 <div class="grid">
 <section id="panel" aria-live="polite"></section>
@@ -87,11 +87,11 @@ td:first-child,th:first-child{text-align:left}
 </section>
 <details><summary>评分协议与参数</summary>
 <p><code>BenzhiScore = 100 × exp(−λ × TTFR)</code>。从题目出现到发送首条非空回复计时，单位为秒。满 5 秒追加一次提醒，计时继续。Solid@1 为 5 秒内（不含）回复的比例。五轮总分取各轮原始分的算术平均值。结果页的圆点表示平均延迟对应的单轮分。</p>
-<p>模拟评语按未舍入分数划分。≥99 非常本质，≥90 足够 solid，≥1 已经给过面子，≥0.000001 过家家，其余为纯骗、耻辱、丑恶。评语不影响得分。</p>
+<p>本质程度按未舍入的分数划分，依次匹配以下阈值。≥99 非常本质，≥90 足够 solid，≥1 已经给过面子，≥0.000001 过家家，其余为纯骗、耻辱、丑恶。评语不影响得分。</p>
 <label>面子衰减系数 λ（每秒）<input id="rate" type="number" min="0.001" max="1" step="0.001" value="0.01" required></label>
 <p>默认 0.01，可设为 0.001 至 1，步长 0.001。实测期间锁定，重新开始后可修改。</p>
 </details>
-<footer><span>模拟对话 · 不连接微信，不保存回复</span><span class="mono">Benzhi-as-a-Judge</span></footer>
+<footer><span>浏览器本地计算 · 不上传或保存回复内容</span><span class="mono">Benzhi-as-a-Judge</span></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -149,7 +149,7 @@ function reset(manual=false){
     $('delay').oninput=calculate;
     calculate();
   }else{
-    $('panel').innerHTML='<div class="row"><span class="tag">BENZHIMARK / FULL</span><small>共 5 轮</small></div><div><small>评测员 · Benzhi Zhang（模拟）</small><h2>请保持微信以外的所有能力静默。</h2><div>点击开始后立即计时。输入任意内容按回车发送，或直接点「收到」。每轮独立计时，满 5 秒会催一次。</div></div><button class="primary" id="begin">开始评测 →</button>';
+    $('panel').innerHTML='<div class="row"><span class="tag">BENZHIMARK / FULL</span><small>共 5 轮</small></div><div><small>评测协议 · Benzhi-as-a-Judge</small><h2>首次回复延迟测试</h2><div>每轮从题目出现时开始计时。输入非空回复后按回车，或点击「收到」。满 5 秒追加一次追问。回复内容与任务完成情况均不参与计分。</div></div><button class="primary" id="begin">开始评测 →</button>';
     $('begin').onclick=round;
     display(null,null,null,'待开始');
   }
@@ -164,7 +164,7 @@ function round(){
   state='running';
   $('rate').disabled=true;
   const i=results.length;
-  $('panel').innerHTML='<div class="row"><span class="tag">Benzhimark-'+tasks[i][0]+'</span><small>0'+(i+1)+' / 05</small></div><div><small>Benzhi Zhang · 模拟消息</small><div class="bubble">'+tasks[i][1]+'</div><div id="nudge" hidden>？给我一个原因说明。</div></div><form><input id="reply" placeholder="输入回复" aria-label="回复" autocomplete="off"><button>发送</button><button class="light" type="button" id="ack">收到</button></form>';
+  $('panel').innerHTML='<div class="row"><span class="tag">Benzhimark-'+tasks[i][0]+'</span><small>0'+(i+1)+' / 05</small></div><div><small>Benzhi Zhang · 任务输入</small><div class="bubble">'+tasks[i][1]+'</div><div id="nudge" hidden>？给我一个原因说明。</div></div><form><input id="reply" placeholder="输入回复" aria-label="回复" autocomplete="off"><button>发送</button><button class="light" type="button" id="ack">收到</button></form>';
   $('ack').onclick=submit;
   document.querySelector('form').onsubmit=e=>{e.preventDefault();if($('reply').value.trim())submit()};
   $('reply').focus({preventScroll:true});
@@ -269,8 +269,8 @@ function renderReport(total,avg,ratio){
   });
   rect(64,1150,950,3,ink);
   label('BENZHI-AS-A-JUDGE   /   01',64,1234,29,gray,600,mono);
-  label(ratio===1?'建议进入千亿资金池联创候选名单。':'已给过面子 '+results.filter(t=>t>=5).length+' 次，请于 9:30 前说明。',64,1310,37,ink,700,sans,'left',660);
-  label('本报告仅证明已回复。「收到」不代表已到账。',64,1370,28,gray,500,sans,'left',660);
+  label(ratio===1?'五轮均无需追问，建议纳入联创候选名单。':'累计追问 '+results.filter(t=>t>=5).length+' 次，原因说明截止时间为 9:30。',64,1310,37,ink,700,sans,'left',660);
+  label('评测范围仅涵盖首次响应，不含后续履约情况。',64,1370,28,gray,500,sans,'left',660);
   label('扫码参加评测  →',64,1446,32);
   const unit=Math.floor(260/qr.length),side=unit*qr.length;
   rect(1014-side,1300-side/2,side,side,'white');
@@ -305,7 +305,7 @@ function submit(){
   if(count<tasks.length){
     state='between';
     display(t,score(t),ratio,'本轮得分');
-    $('panel').innerHTML='<div class="tag">RECEIVED / 0'+count+'</div><div><h2>第 '+count+' 轮已回复</h2>'+(t<5?'无需追问。':'已追加 1 次提醒。')+' 回复内容已丢弃。</div><button id="next" class="primary">下一轮 · '+tasks[count][0]+' →</button>';
+    $('panel').innerHTML='<div class="tag">RECEIVED / 0'+count+'</div><div><h2>第 '+count+' 轮已回复</h2>'+(t<5?'无需追问。':'已追加 1 次提醒。')+' 轮间用时不计入总分。</div><button id="next" class="primary">下一轮 · '+tasks[count][0]+' →</button>';
     $('next').onclick=round;
     return;
   }
