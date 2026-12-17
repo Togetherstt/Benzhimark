@@ -56,8 +56,6 @@ td:first-child,th:first-child{text-align:left}
 #report .row{justify-content:center;flex-wrap:wrap}
 #save{background:var(--red);color:var(--ink);font-weight:bold;padding:12px 18px;border-radius:9px;text-decoration:none}
 #report small{display:block;margin-top:10px}
-#extra{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#extra b{display:block;font: bold 20px Consolas,monospace}
 </style>
 <main>
 <header><strong>Benzhimark</strong><small class="mono">HUMAN EVAL / 1.1</small></header>
@@ -89,7 +87,6 @@ td:first-child,th:first-child{text-align:left}
 </section>
 <details><summary>评分协议与参数</summary>
 <p><code>BenzhiScore = 100 × exp(−λ × TTFR)</code>。从题目出现到发送首条非空回复计时，单位为秒。满 5 秒追加一次提醒，计时继续。Solid@1 为 5 秒内（不含）回复的比例。五轮总分取各轮原始分的算术平均值。结果页的圆点表示平均延迟对应的单轮分。</p>
-<p>回复抖动 Jitter 为相邻轮次耗时差绝对值的平均值。MSS 为连续无需追问的最长轮数。两项均不改变总分。</p>
 <p>模拟评语按未舍入分数划分。≥99 非常本质，≥90 足够 solid，≥1 已经给过面子，≥0.000001 过家家，其余为纯骗、耻辱、丑恶。评语不影响得分。</p>
 <label>面子衰减系数 λ（每秒）<input id="rate" type="number" min="0.001" max="1" step="0.001" value="0.01" required></label>
 <p>默认 0.01，可设为 0.001 至 1，步长 0.001。实测期间锁定，重新开始后可修改。</p>
@@ -180,15 +177,6 @@ function round(){
   }
   tick();
 }
-function metrics(times){
-  let run=0, streak=0, delta=0;
-  times.forEach((t,i)=>{
-    if(i) delta+=Math.abs(t-times[i-1]);
-    run=t<5?run+1:0;
-    streak=Math.max(run,streak);
-  });
-  return {jitter:(delta/(times.length-1)).toFixed(3),streak};
-}
 // Fixed QR (level Q, four-module quiet zone): https://togetherstt.github.io/Benzhimark/
 const qr=[
   "00000000000000000000000000000000000000000",
@@ -233,7 +221,7 @@ const qr=[
   "00000000000000000000000000000000000000000",
   "00000000000000000000000000000000000000000"
 ];
-function renderReport(total,avg,ratio,{jitter,streak}){
+function renderReport(total,avg,ratio){
   const c=document.createElement('canvas');
   c.width=1080;c.height=1500;
   const g=c.getContext('2d');
@@ -260,11 +248,11 @@ function renderReport(total,avg,ratio,{jitter,streak}){
   label('N = 5     λ = '+$('rate').value+'     BST / UTC+08:00',66,467,26,paper,400,mono);
   const stamp=new Date(Date.now()+8*3600000).toISOString().slice(0,16).replace('T',' ');
   label(stamp,1014,467,26,paper,400,mono,'right');
-  const values=[['平均 TTFR',avg.toFixed(3)+' s'],['Solid@1',Math.round(ratio*100)+'%'],['抖动 Jitter',jitter+' s'],['连续 MSS',streak+' / 5']];
-  values.forEach(([name,v],i)=>{
-    label(name,64+243*i,578,29,gray);
-    label(v,64+243*i,647,44,ink,700,mono,'left',218);
-  });
+  rect(539,550,2,100,'#d8dace');
+  label('平均 TTFR ↓',64,574,30,gray);
+  label(avg.toFixed(3)+' s',64,653,62,ink,700,mono,'left',445);
+  label('Solid@1 ↑',604,574,30,gray);
+  label(Math.round(ratio*100)+'%',604,653,62,ink,700,mono);
   rect(64,693,950,3,ink);
   label('子集 / SUBSET',64,748,27,gray);
   label('TTFR (s)',606,748,27,gray,600,mono,'right');
@@ -281,7 +269,7 @@ function renderReport(total,avg,ratio,{jitter,streak}){
   });
   rect(64,1150,950,3,ink);
   label('BENZHI-AS-A-JUDGE   /   01',64,1234,29,gray,600,mono);
-  label(streak===5?'建议进入千亿资金池联创候选名单。':'已给过面子 '+results.filter(t=>t>=5).length+' 次，请于 9:30 前说明。',64,1310,37,ink,700,sans,'left',660);
+  label(ratio===1?'建议进入千亿资金池联创候选名单。':'已给过面子 '+results.filter(t=>t>=5).length+' 次，请于 9:30 前说明。',64,1310,37,ink,700,sans,'left',660);
   label('本报告仅证明已回复。「收到」不代表已到账。',64,1370,28,gray,500,sans,'left',660);
   label('扫码参加评测  →',64,1446,32);
   const unit=Math.floor(260/qr.length),side=unit*qr.length;
@@ -324,13 +312,10 @@ function submit(){
   state='done';
   const mean=f=>results.reduce((a,x)=>a+f(x),0)/count;
   display(mean(x=>x),mean(score),ratio,'五轮平均分');
-  $('panel').innerHTML='<div class="tag">EVALUATION REPORT / 05</div><table><tr><th>子集</th><th>TTFR (s)</th><th>追问</th><th>分数</th></tr>'+results.map((x,i)=>'<tr><td>'+tasks[i][0]+'</td><td>'+x.toFixed(3)+'</td><td>'+Number(x>=5)+'</td><td>'+fmt(score(x))+'</td></tr>').join('')+'</table><button class="primary" id="again">重新评测</button>';
+  $('panel').innerHTML='<div class="tag">EVALUATION REPORT / 05</div><table><tr><th>子集</th><th>TTFR (s)</th><th>追问</th><th>分数</th></tr>'+results.map((x,i)=>'<tr><td>'+tasks[i][0]+'</td><td>'+x.toFixed(3)+'</td><td>'+Number(x>=5)+'</td><td>'+fmt(score(x))+'</td></tr>').join('')+'</table><button id="view">查看并保存成绩单 ↓</button><button class="light" id="again">重新评测</button>';
   $('again').onclick=()=>reset();
-  const diagnostics=metrics(results);
-  $('again').insertAdjacentHTML('beforebegin','<div id="extra"><div><small>回复抖动 Jitter ↓</small><b>'+diagnostics.jitter+' s</b></div><div><small>连续本质 MSS ↑</small><b>'+diagnostics.streak+' / 5</b></div></div><button id="view">查看并保存成绩单 ↓</button>');
-  $('again').className='light';
   $('view').onclick=()=>$('report').scrollIntoView({behavior:'smooth'});
-  renderReport(mean(score),mean(x=>x),ratio,diagnostics);
+  renderReport(mean(score),mean(x=>x),ratio);
 
 }
 $('rate').oninput=()=>{
