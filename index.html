@@ -51,9 +51,16 @@ td:first-child,th:first-child{text-align:left}
 .presets button{font-size:13px;padding:8px 12px}
 #rate{width:95px;margin-left:8px;padding:5px}
 @media(max-width:710px){.grid{grid-template-columns:1fr}section{padding:18px}h1{margin-top:24px}header{padding:16px 0}p{margin-bottom:16px}#panel{gap:16px}svg{height:80px}#meter{padding:16px 20px}header small{font-size:11px}}
+#report{margin-bottom:16px;text-align:center}
+#report img{width:min(100%,430px);display:block;margin:18px auto;box-shadow:0 5px 22px #17241e20}
+#report .row{justify-content:center;flex-wrap:wrap}
+#save{background:var(--red);color:var(--ink);font-weight:bold;padding:12px 18px;border-radius:9px;text-decoration:none}
+#report small{display:block;margin-top:10px}
+#extra{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#extra b{display:block;font: bold 20px Consolas,monospace}
 </style>
 <main>
-<header><strong>Benzhimark</strong><small class="mono">HUMAN EVAL / 1.0</small></header>
+<header><strong>Benzhimark</strong><small class="mono">HUMAN EVAL / 1.1</small></header>
 <h1>你是一个本质的人吗？</h1>
 <p>五条消息，测出你的合作潜力。回复内容不参与评分，融资无需实际到账。</p>
 <nav><button id="live" aria-pressed="true">实时评测</button><button id="manual" aria-pressed="false">延迟试算</button></nav>
@@ -73,13 +80,21 @@ td:first-child,th:first-child{text-align:left}
 <div class="row" id="stats"><div><small id="tt">TTFR ↓</small><b id="time">—</b></div><div><small>Solid@1 ↑</small><b id="solid">—</b></div><div><small>面子系数 λ</small><b id="lambda"></b></div></div>
 </section>
 </div>
+<section id="report" hidden>
+<div class="tag">BENZHIMARK / SCORECARD</div>
+<h2>人类本质程度评测报告</h2>
+<div class="row"><a id="save" download="Benzhimark.png">保存成绩单 PNG</a><button id="share" hidden>分享图片</button></div>
+<small id="hint">也可长按下方图片保存。扫码即可参加同一套评测。</small>
+<img id="card" alt="本质程度成绩单及评测入口二维码">
+</section>
 <details><summary>评分协议与参数</summary>
 <p><code>BenzhiScore = 100 × exp(−λ × TTFR)</code>。从题目出现到发送首条非空回复计时，单位为秒。满 5 秒追加一次提醒，计时继续。Solid@1 为 5 秒内（不含）回复的比例。五轮总分取各轮原始分的算术平均值。结果页的圆点表示平均延迟对应的单轮分。</p>
+<p>回复抖动 Jitter 为相邻轮次耗时差绝对值的平均值。MSS 为连续无需追问的最长轮数。两项均不改变总分。</p>
 <p>模拟评语按未舍入分数划分。≥99 非常本质，≥90 足够 solid，≥1 已经给过面子，≥0.000001 过家家，其余为纯骗、耻辱、丑恶。评语不影响得分。</p>
 <label>面子衰减系数 λ（每秒）<input id="rate" type="number" min="0.001" max="1" step="0.001" value="0.01" required></label>
 <p>默认 0.01，可设为 0.001 至 1，步长 0.001。实测期间锁定，重新开始后可修改。</p>
 </details>
-<footer><span>技术戏仿 · 模拟对话 · 不连接微信，不保存回复</span><span class="mono">Benzhi-as-a-Judge</span></footer>
+<footer><span>模拟对话 · 不连接微信，不保存回复</span><span class="mono">Benzhi-as-a-Judge</span></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -115,6 +130,10 @@ function display(t, n, ratio, scope){
 }
 function reset(manual=false){
   cancelAnimationFrame(frame);
+  $('report').hidden=true;
+  $('card').removeAttribute('src');
+  $('save').removeAttribute('href');
+  $('share').onclick=null;
   results=[];
   state=manual?'manual':'ready';
   $('rate').disabled=false;
@@ -161,6 +180,134 @@ function round(){
   }
   tick();
 }
+function metrics(times){
+  let run=0, streak=0, delta=0;
+  times.forEach((t,i)=>{
+    if(i) delta+=Math.abs(t-times[i-1]);
+    run=t<5?run+1:0;
+    streak=Math.max(run,streak);
+  });
+  return {jitter:(delta/(times.length-1)).toFixed(3),streak};
+}
+// Fixed QR (level Q, four-module quiet zone): https://togetherstt.github.io/Benzhimark/
+const qr=[
+  "00000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000",
+  "00001111111001111010001110010011111110000",
+  "00001000001010011000110000110010000010000",
+  "00001011101011101001101010001010111010000",
+  "00001011101000100000101000101010111010000",
+  "00001011101001000100101001001010111010000",
+  "00001000001001100101000000101010000010000",
+  "00001111111010101010101010101011111110000",
+  "00000000000001011000011100010000000000000",
+  "00000111011000011010011001011000001100000",
+  "00000001110101110001010111010011011010000",
+  "00000011111100100101101010011011110110000",
+  "00000110100110010001010010001111010000000",
+  "00000001001011011100100110101101010100000",
+  "00001100010100011111010010101001010100000",
+  "00001110111001000001101110000011001000000",
+  "00001101110000100100000001101110101000000",
+  "00001011101101011110101011100110111000000",
+  "00000110100111011110001000011010110010000",
+  "00001001011011110110101000000101101100000",
+  "00000110000011001111101000001110100010000",
+  "00000010001011011000011101000000011110000",
+  "00001011000100101000100011010011010010000",
+  "00000011111010000011100111010111111110000",
+  "00000110100111010010100010110101010000000",
+  "00001010011000111000110110111111100010000",
+  "00000000000011101101011101111000110000000",
+  "00001111111000101110110101111010100000000",
+  "00001000001011010110000011111000111000000",
+  "00001011101000111010100011011111101110000",
+  "00001011101011101100110100111001001110000",
+  "00001011101010101111101010010011011000000",
+  "00001000001010001101110100101101100010000",
+  "00001111111001011110011011010110101000000",
+  "00000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000"
+];
+function renderReport(total,avg,ratio,{jitter,streak}){
+  const c=document.createElement('canvas');
+  c.width=1080;c.height=1500;
+  const g=c.getContext('2d');
+  const ink='#19241f',paper='#f7f6ed',red='#ff7042',gray='#536359';
+  const sans='Arial,"Microsoft YaHei","PingFang SC",sans-serif';
+  const mono='Consolas,"Courier New",monospace';
+  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+  function label(str,x,y,size,color=ink,weight=600,font=sans,align='left',width=950){
+    g.fillStyle=color;g.font=weight+' '+size+'px '+font;g.textAlign=align;
+    g.fillText(str,x,y,width);
+  }
+  rect(0,0,1080,1500,paper);
+  rect(0,0,1080,505,ink);
+  g.save();g.transform(1,0,-.32,1,70,56);
+  for(let i=0;i<3;i++)rect(i*20,0,14,43,red);
+  g.restore();
+  label('Benzhimark',145,98,50,paper);
+  label('HUMAN EVAL   /   V1.1',1014,93,28,paper,500,mono,'right');
+  rect(64,140,950,2,'#52655a');
+  label('人类本质程度评测报告',64,208,38,paper);
+  label('BENZHI SCORE',1014,207,27,red,600,mono,'right');
+  label(fmt(total),55,405,190,red,700,mono,'left',640);
+  label(verdict(total),1014,395,56,paper,700,sans,'right',390);
+  label('N = 5     λ = '+$('rate').value+'     BST / UTC+08:00',66,467,26,paper,400,mono);
+  const stamp=new Date(Date.now()+8*3600000).toISOString().slice(0,16).replace('T',' ');
+  label(stamp,1014,467,26,paper,400,mono,'right');
+  const values=[['平均 TTFR',avg.toFixed(3)+' s'],['Solid@1',Math.round(ratio*100)+'%'],['抖动 Jitter',jitter+' s'],['连续 MSS',streak+' / 5']];
+  values.forEach(([name,v],i)=>{
+    label(name,64+243*i,578,29,gray);
+    label(v,64+243*i,647,44,ink,700,mono,'left',218);
+  });
+  rect(64,693,950,3,ink);
+  label('子集 / SUBSET',64,748,27,gray);
+  label('TTFR (s)',606,748,27,gray,600,mono,'right');
+  label('追问',785,748,27,gray,600,sans,'right');
+  label('得分',1014,748,27,gray,600,sans,'right');
+  results.forEach((t,i)=>{
+    const y=822+i*74;
+    rect(64,y-51,950,2,'#d8dace');
+    label('0'+(i+1),64,y,29,gray,400,mono);
+    label(tasks[i][0],143,y,35);
+    label(t.toFixed(3),606,y,34,ink,500,mono,'right',235);
+    label(t>=5?'1':'0',785,y,34,t>=5?'#b1431d':ink,600,mono,'right');
+    label(fmt(score(t)),1014,y,34,ink,700,mono,'right');
+  });
+  rect(64,1150,950,3,ink);
+  label('BENZHI-AS-A-JUDGE   /   01',64,1234,29,gray,600,mono);
+  label(streak===5?'建议进入千亿资金池联创候选名单。':'已给过面子 '+results.filter(t=>t>=5).length+' 次，请于 9:30 前说明。',64,1310,37,ink,700,sans,'left',660);
+  label('本报告仅证明已回复。「收到」不代表已到账。',64,1370,28,gray,500,sans,'left',660);
+  label('扫码参加评测  →',64,1446,32);
+  const unit=Math.floor(260/qr.length),side=unit*qr.length;
+  rect(1014-side,1300-side/2,side,side,'white');
+  qr.forEach((row,y)=>[...row].forEach((bit,x)=>{
+    if(bit==='1')rect(1014-side+x*unit,1300-side/2+y*unit,unit,unit,'black');
+  }));
+  const url=c.toDataURL('image/png');
+  $('card').src=url;
+  $('save').href=url;
+  $('report').hidden=false;
+  $('share').hidden=true;
+  $('hint').textContent='也可长按下方图片保存。扫码即可参加同一套评测。';
+  if(!navigator.canShare || !navigator.share)return;
+  c.toBlob(blob=>{
+    if(!blob || $('card').src!==url)return;
+    const files=[new File([blob],'Benzhimark.png',{type:'image/png'})];
+    if(!navigator.canShare({files}))return;
+    $('share').hidden=false;
+    $('share').onclick=async()=>{
+      try{await navigator.share({files})}
+      catch(e){if(e.name!=='AbortError')$('hint').textContent='分享失败，请保存图片后分享。'}
+    };
+  });
+}
+
 function submit(){
   if(state!=='running')return;
   const t=(performance.now()-start)/1000;
@@ -179,6 +326,12 @@ function submit(){
   display(mean(x=>x),mean(score),ratio,'五轮平均分');
   $('panel').innerHTML='<div class="tag">EVALUATION REPORT / 05</div><table><tr><th>子集</th><th>TTFR (s)</th><th>追问</th><th>分数</th></tr>'+results.map((x,i)=>'<tr><td>'+tasks[i][0]+'</td><td>'+x.toFixed(3)+'</td><td>'+Number(x>=5)+'</td><td>'+fmt(score(x))+'</td></tr>').join('')+'</table><button class="primary" id="again">重新评测</button>';
   $('again').onclick=()=>reset();
+  const diagnostics=metrics(results);
+  $('again').insertAdjacentHTML('beforebegin','<div id="extra"><div><small>回复抖动 Jitter ↓</small><b>'+diagnostics.jitter+' s</b></div><div><small>连续本质 MSS ↑</small><b>'+diagnostics.streak+' / 5</b></div></div><button id="view">查看并保存成绩单 ↓</button>');
+  $('again').className='light';
+  $('view').onclick=()=>$('report').scrollIntoView({behavior:'smooth'});
+  renderReport(mean(score),mean(x=>x),ratio,diagnostics);
+
 }
 $('rate').oninput=()=>{
   if($('rate').validity.valid) graph();
