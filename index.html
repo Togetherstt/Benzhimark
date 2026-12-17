@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benzhimark · 人类本质程度评测</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c2420;--red:#fa592c;--line:#dadbd2;--sub:#62685f}
+body{background:#f5f5ed;color:var(--ink);font:15px/1.6 Arial,"Microsoft YaHei",sans-serif;margin:0}
+main{width:min(100% - 36px,1000px);margin:auto}
+header,footer,.row,nav,form{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:24px 0;border-bottom:1px solid var(--line)}
+strong{font:bold 23px Arial;letter-spacing:-1px}
+strong:before{content:"";display:inline-block;background:repeating-linear-gradient(90deg,var(--red) 0 6px,transparent 6px 9px);transform:skew(-19deg);width:24px;height:20px;margin-right:10px;vertical-align:-1px}
+small,label,footer,details{color:var(--sub);font-size:13px}
+code,.mono,output{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.05em;line-height:1.2;margin:40px 0 10px}
+p{margin:0 0 28px;color:var(--sub)}
+nav{justify-content:flex-start;gap:22px}
+button,input{font:inherit;border:0;border-radius:9px;padding:12px 18px;min-width:0}
+button{background:var(--ink);color:white;cursor:pointer;font-weight:bold}
+button:hover{filter:brightness(1.15)}
+nav button{padding:8px 0;background:none;color:var(--sub);border-radius:0;border-bottom:3px solid transparent}
+nav [aria-pressed=true]{color:var(--ink);border-color:var(--red)}
+input{background:#f5f5f0;border:1px solid var(--line);width:100%;padding:10px}
+:focus-visible{outline:3px solid #e07947;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1.23fr 1fr;gap:16px;margin:14px 0}
+section,details{border:1px solid var(--line);border-radius:18px;background:#fffefa;padding:26px;min-width:0}
+#panel{display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.tag{font:bold 13px Consolas,monospace;letter-spacing:.04em}
+h2{font-size:24px;line-height:1.45;margin:10px 0}
+.bubble{background:#f0f1ea;border-radius:2px 15px 15px 15px;padding:16px;margin:10px 0;font-size:19px;font-weight:bold;width:fit-content}
+.primary{background:var(--red);color:#191c16;width:100%;font-size:17px}
+.light{background:#eceee7;color:var(--ink)}
+form button{white-space:nowrap}
+#meter{background:#19241f;color:#fff;border:0}
+#meter small{color:#c1c9be}
+output{display:block;font:bold clamp(52px,7vw,76px)/1.25 Consolas,monospace;letter-spacing:-.07em;color:#ff8158}
+svg{width:100%;display:block;margin:8px 0}
+#stats{border-top:1px solid #425047;padding-top:14px}
+#stats b{display:block;font:20px Consolas,monospace}
+details{padding:15px 20px;border-radius:12px}
+summary{cursor:pointer;color:var(--ink);font-weight:bold}
+details p{margin:12px 0}
+footer{padding:20px 0 36px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+#delay{font:32px Consolas,monospace;margin:8px 0 14px}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{font-size:13px;padding:8px 12px}
+#rate{width:95px;margin-left:8px;padding:5px}
+@media(max-width:710px){.grid{grid-template-columns:1fr}section{padding:18px}h1{margin-top:24px}header{padding:16px 0}p{margin-bottom:16px}#panel{gap:16px}svg{height:80px}#meter{padding:16px 20px}header small{font-size:11px}}
+</style>
+<main>
+<header><strong>Benzhimark</strong><small class="mono">HUMAN EVAL / 1.0</small></header>
+<h1>你是一个本质的人吗？</h1>
+<p>五条消息，测出你的合作潜力。回复内容不参与评分，融资无需实际到账。</p>
+<nav><button id="live" aria-pressed="true">实时评测</button><button id="manual" aria-pressed="false">延迟试算</button></nav>
+<div class="grid">
+<section id="panel" aria-live="polite"></section>
+<section id="meter">
+<div class="row"><span class="tag">BenzhiScore ↑</span><small id="scope"></small></div>
+<output id="points" aria-live="off">100.00</output>
+<small id="verdict"></small>
+<svg viewBox="0 0 340 112" role="img" aria-label="得分随回复延迟指数衰减，横轴为秒">
+<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#ff7647" stop-opacity=".32"/><stop offset="1" stop-color="#ff7647" stop-opacity="0"/></linearGradient></defs>
+<path d="M8 10H332M8 50H332M8 90H332" stroke="#435047" stroke-dasharray="3 4"/>
+<path id="fill" fill="url(#fade)"/><path id="curve" stroke="#ff8056" stroke-width="2.5" fill="none"/>
+<circle id="dot" r="5" fill="#fff" stroke="#ff8056" stroke-width="2"/>
+<g fill="#c1c9be" font-size="11" font-family="monospace"><text x="8" y="107">0 s</text><text id="axis" x="332" y="107" text-anchor="end"></text></g>
+</svg>
+<div class="row" id="stats"><div><small id="tt">TTFR ↓</small><b id="time">—</b></div><div><small>Solid@1 ↑</small><b id="solid">—</b></div><div><small>面子系数 λ</small><b id="lambda"></b></div></div>
+</section>
+</div>
+<details><summary>评分协议与参数</summary>
+<p><code>BenzhiScore = 100 × exp(−λ × TTFR)</code>。从题目出现到发送首条非空回复计时，单位为秒。满 5 秒追加一次提醒，计时继续。Solid@1 为 5 秒内（不含）回复的比例。五轮总分取各轮原始分的算术平均值。结果页的圆点表示平均延迟对应的单轮分。</p>
+<p>模拟评语按未舍入分数划分。≥99 非常本质，≥90 足够 solid，≥1 已经给过面子，≥0.000001 过家家，其余为纯骗、耻辱、丑恶。评语不影响得分。</p>
+<label>面子衰减系数 λ（每秒）<input id="rate" type="number" min="0.001" max="1" step="0.001" value="0.01" required></label>
+<p>默认 0.01，可设为 0.001 至 1，步长 0.001。实测期间锁定，重新开始后可修改。</p>
+</details>
+<footer><span>技术戏仿 · 模拟对话 · 不连接微信，不保存回复</span><span class="mono">Benzhi-as-a-Judge</span></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const tasks = [
+  ['Lite','在吗'],['Instruct','9:30 前给我回复，否则本群解散'],
+  ['Reasoning','选择 1，选择 2，选择 3，选择 4？'],
+  ['Agent','帮我联系一下梁文锋'],['100B','我需要一千亿']
+];
+const score = t => 100 * Math.exp(-Number($('rate').value) * t);
+const verdict = n => n>=99?'非常本质':n>=90?'足够 solid':n>=1?'已经给过面子':n>=1e-6?'过家家':'纯骗、耻辱、丑恶';
+const fmt = n => n>0 && n<0.005?'<0.01':n.toFixed(2);
+let results=[], frame, start, span, state;
+function graph(){
+  const k=Number($('rate').value);
+  span=4/k;
+  $('lambda').textContent=k;
+  $('axis').textContent=+span.toFixed(2)+' s';
+  let path='M8 10';
+  for(let i=1;i<=108;i++) path+=' L'+(8+i*3)+' '+(90-0.8*score(i*span/108));
+  $('curve').setAttribute('d',path);
+  $('fill').setAttribute('d',path+' L332 90 H8 Z');
+}
+function display(t, n, ratio, scope){
+  $('points').textContent=n==null?'—':fmt(n);
+  $('verdict').textContent=n==null?'等待样本':verdict(n);
+  $('scope').textContent=scope;
+  $('time').textContent=t==null?'—':(t<5 && t>=4.9995?'<5':t.toFixed(3))+' s';
+  $('tt').textContent=state==='done'?'平均 TTFR ↓':'TTFR ↓';
+  $('solid').textContent=ratio==null?'—':Math.round(ratio*100)+'%';
+  $('dot').style.display=t==null||t>span?'none':'';
+  $('dot').setAttribute('cx',8+324*t/span);
+  $('dot').setAttribute('cy',90-0.8*score(t));
+}
+function reset(manual=false){
+  cancelAnimationFrame(frame);
+  results=[];
+  state=manual?'manual':'ready';
+  $('rate').disabled=false;
+  if(!$('rate').validity.valid) $('rate').value='0.01';
+  graph();
+  $('manual').setAttribute('aria-pressed',manual);
+  $('live').setAttribute('aria-pressed',!manual);
+  if(manual){
+    $('panel').innerHTML='<div class="tag">TTFR / SINGLE SAMPLE</div><div><label for="delay">首次回复延迟（秒）</label><input id="delay" type="number" min="0" max="86400000" step="any" value="5" required><div class="presets"></div></div><small>输入 0 至 86400000 秒。单条样本的 Solid@1 只有 0% 和 100%。</small>';
+    for(const [s,name] of [[.01,'自动回复'],[5,'在线 5 秒'],[300,'工作 5 分钟'],[1800,'开会半小时'],[28800,'睡了 8 小时']]){
+      const b=document.createElement('button');
+      b.className='light'; b.textContent=name;
+      b.onclick=()=>{$('delay').value=s;calculate()};
+      document.querySelector('.presets').append(b);
+    }
+    $('delay').oninput=calculate;
+    calculate();
+  }else{
+    $('panel').innerHTML='<div class="row"><span class="tag">BENZHIMARK / FULL</span><small>共 5 轮</small></div><div><small>评测员 · Benzhi Zhang（模拟）</small><h2>请保持微信以外的所有能力静默。</h2><div>点击开始后立即计时。输入任意内容按回车发送，或直接点「收到」。每轮独立计时，满 5 秒会催一次。</div></div><button class="primary" id="begin">开始评测 →</button>';
+    $('begin').onclick=round;
+    display(null,null,null,'待开始');
+  }
+}
+function calculate(){
+  if(!$('rate').validity.valid || !$('delay').validity.valid) return display(null,null,null,'请检查参数');
+  const t=Number($('delay').value);
+  display(t,score(t),Number(t<5),'单轮试算');
+}
+function round(){
+  if(!$('rate').reportValidity())return;
+  state='running';
+  $('rate').disabled=true;
+  const i=results.length;
+  $('panel').innerHTML='<div class="row"><span class="tag">Benzhimark-'+tasks[i][0]+'</span><small>0'+(i+1)+' / 05</small></div><div><small>Benzhi Zhang · 模拟消息</small><div class="bubble">'+tasks[i][1]+'</div><div id="nudge" hidden>？给我一个原因说明。</div></div><form><input id="reply" placeholder="输入回复" aria-label="回复" autocomplete="off"><button>发送</button><button class="light" type="button" id="ack">收到</button></form>';
+  $('ack').onclick=submit;
+  document.querySelector('form').onsubmit=e=>{e.preventDefault();if($('reply').value.trim())submit()};
+  $('reply').focus({preventScroll:true});
+  start=performance.now();
+  function tick(){
+    const t=(performance.now()-start)/1000;
+    $('nudge').hidden=t<5;
+    display(t,score(t),null,'本轮实时分');
+    frame=requestAnimationFrame(tick);
+  }
+  tick();
+}
+function submit(){
+  if(state!=='running')return;
+  const t=(performance.now()-start)/1000;
+  cancelAnimationFrame(frame);
+  results.push(t);
+  const count=results.length, ratio=results.filter(x=>x<5).length/count;
+  if(count<tasks.length){
+    state='between';
+    display(t,score(t),ratio,'本轮得分');
+    $('panel').innerHTML='<div class="tag">RECEIVED / 0'+count+'</div><div><h2>第 '+count+' 轮已回复</h2>'+(t<5?'无需追问。':'已追加 1 次提醒。')+' 回复内容已丢弃。</div><button id="next" class="primary">下一轮 · '+tasks[count][0]+' →</button>';
+    $('next').onclick=round;
+    return;
+  }
+  state='done';
+  const mean=f=>results.reduce((a,x)=>a+f(x),0)/count;
+  display(mean(x=>x),mean(score),ratio,'五轮平均分');
+  $('panel').innerHTML='<div class="tag">EVALUATION REPORT / 05</div><table><tr><th>子集</th><th>TTFR (s)</th><th>追问</th><th>分数</th></tr>'+results.map((x,i)=>'<tr><td>'+tasks[i][0]+'</td><td>'+x.toFixed(3)+'</td><td>'+Number(x>=5)+'</td><td>'+fmt(score(x))+'</td></tr>').join('')+'</table><button class="primary" id="again">重新评测</button>';
+  $('again').onclick=()=>reset();
+}
+$('rate').oninput=()=>{
+  if($('rate').validity.valid) graph();
+  else $('lambda').textContent='—';
+  if(state==='manual')calculate();
+};
+$('live').onclick=()=>{if(state!=='running' && state!=='between') reset()};
+$('manual').onclick=()=>{
+  if((state==='running'||state==='between')&&!confirm('切换会结束本次评测，继续吗？'))return;
+  reset(true);
+};
+reset();
+</script>
+</html>
